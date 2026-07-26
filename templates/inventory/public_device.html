@@ -1,0 +1,84 @@
+{% extends 'base/base.html' %}
+
+{% block page_title %}Public View - {{ device.hostname }}{% endblock %}
+
+{% block content_non_auth %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">📱 {{ device.hostname }}</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Brand</label>
+                            <p class="mb-0"><strong>{{ device.brand }}</strong></p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Device Type</label>
+                            <p class="mb-0"><strong>{{ device.device_type }}</strong></p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Model</label>
+                            <p class="mb-0">{{ device.model|default:"-" }}</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Serial Number</label>
+                            <p class="mb-0">{{ device.serial_number|default:"-" }}</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">IP Address</label>
+                            <p class="mb-0">{{ device.ip_address|default:"-" }}</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Location</label>
+                            <p class="mb-0">{{ device.location|default:"-" }}</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Status</label>
+                            <p class="mb-0">
+                                <span class="badge {% if device.status == 'active' %}bg-success{% elif device.status == 'maintenance' %}bg-warning{% elif device.status == 'retired' %}bg-secondary{% else %}bg-info{% endif %}">
+                                    {{ device.status }}
+                                </span>
+                            </p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">License Expiry</label>
+                            <p class="mb-0">
+                                {% if device.license_expiry %}
+                                    {{ device.license_expiry|date:"Y-m-d" }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Contract Expiry</label>
+                            <p class="mb-0">
+                                {% if device.contract_expiry %}
+                                    {{ device.contract_expiry|date:"Y-m-d" }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label class="text-muted small">Notes</label>
+                            <p class="mb-0">{{ device.notes|default:"No notes"|linebreaksbr }}</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer text-muted text-center">
+                    <small>This is a public view. For more details, please contact the administrator.</small>
+                </div>
+            </div>
+            
+            <div class="text-center mt-4">
+                <a href="{% url 'inventory:inventory_list' %}" class="btn btn-outline-primary">← Back to Inventory</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
