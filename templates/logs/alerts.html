@@ -1,0 +1,132 @@
+{% extends 'base/base.html' %}
+
+{% block page_title %}Active Alerts{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h4 class="mb-0">⚠️ Active Alerts</h4>
+        <form method="GET" class="d-flex">
+            <input type="text" name="search" class="form-control form-control-sm me-2" 
+                   placeholder="Search device, message..." 
+                   value="{{ search_query }}" style="width: 250px;">
+            <button type="submit" class="btn btn-primary btn-sm">🔍</button>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-dark table-striped table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Priority</th>
+                        <th>Device</th>
+                        <th>Alert Type</th>
+                        <th>Message</th>
+                        <th>Days Remaining</th>
+                        <th>Expiry Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for alert in alerts %}
+                    <tr class="{% if alert.days_remaining <= 7 %}table-danger{% elif alert.days_remaining <= 30 %}table-warning{% endif %}">
+                        <td>
+                            {% if alert.days_remaining <= 7 %}
+                                <span class="badge bg-danger">🔴 Critical</span>
+                            {% elif alert.days_remaining <= 30 %}
+                                <span class="badge bg-warning text-dark">🟡 Warning</span>
+                            {% else %}
+                                <span class="badge bg-info">🔵 Info</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'inventory:device_detail' alert.device.id %}" class="text-info">
+                                {{ alert.device.hostname }}
+                            </a>
+                        </td>
+                        <td>
+                            <span class="badge {% if 'license' in alert.message|lower %}bg-purple{% elif 'contract' in alert.message|lower %}bg-secondary{% else %}bg-success{% endif %}">
+                                {{ alert.alert_type }}
+                            </span>
+                        </td>
+                        <td>{{ alert.message }}</td>
+                        <td>
+                            <strong class="{% if alert.days_remaining <= 7 %}text-danger{% elif alert.days_remaining <= 30 %}text-warning{% endif %}">
+                                {{ alert.days_remaining }} days
+                            </strong>
+                        </td>
+                        <td>
+                            {% if alert.expiry_date %}
+                                {{ alert.expiry_date|date:"Y-m-d" }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="POST" style="display: inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="acknowledge_id" value="{{ alert.id }}">
+                                <button type="submit" class="btn btn-sm btn-outline-success" 
+                                        onclick="return confirm('Mark this alert as acknowledged?')">
+                                    ✓ Acknowledge
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            🎉 No active alerts! All your devices are in good shape.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Alert Summary -->
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card border-danger">
+            <div class="card-body text-center">
+                <h3 class="text-danger">
+                    {% with critical_count=alerts|length %}
+                        {% for alert in alerts %}
+                            {% if alert.days_remaining <= 7 %}
+                                {{ forloop.counter0|add:1 }}
+                            {% endif %}
+                        {% endfor %}
+                    {% endwith %}
+                </h3>
+                <p class="mb-0 text-secondary">Critical (≤7 days)</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-warning">
+            <div class="card-body text-center">
+                <h3 class="text-warning">
+                    {% with warning_count=alerts|length %}
+                        {% for alert in alerts %}
+                            {% if alert.days_remaining > 7 and alert.days_remaining <= 30 %}
+                                {{ forloop.counter0|add:1 }}
+                            {% endif %}
+                        {% endfor %}
+                    {% endwith %}
+                </h3>
+                <p class="mb-0 text-secondary">Warning (8-30 days)</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <h3 class="text-info">{{ alerts|length }}</h3>
+                <p class="mb-0 text-secondary">Total Active Alerts</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

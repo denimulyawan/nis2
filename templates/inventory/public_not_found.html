@@ -1,0 +1,24 @@
+{% extends 'base/base.html' %}
+
+{% block page_title %}Device Not Found{% endblock %}
+
+{% block content_non_auth %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">❌ Device Not Found</h4>
+                </div>
+                <div class="card-body text-center py-5">
+                    <p class="lead text-muted">The device you're looking for doesn't exist or has been removed.</p>
+                    <p class="small text-muted">This QR code may be outdated or the device has been archived.</p>
+                </div>
+                <div class="card-footer text-center">
+                    <a href="{% url 'inventory:inventory_list' %}" class="btn btn-outline-primary">Back to Inventory</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

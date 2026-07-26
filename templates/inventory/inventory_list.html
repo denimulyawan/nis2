@@ -1,0 +1,417 @@
+{% extends 'base/base.html' %}
+
+{% block page_title %}Inventory{% endblock %}
+
+{% block content %}
+<!-- Toolbar -->
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row g-3 align-items-center">
+            <!-- Global Search -->
+            <div class="col-md-4">
+                <form method="GET" class="d-flex">
+                    <input type="text" name="search" class="form-control me-2" 
+                           placeholder="Search hostname, IP, model..." 
+                           value="{{ search_query }}">
+                    <button type="submit" class="btn btn-primary">🔍</button>
+                </form>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="col-md-8 text-end">
+                {% if is_admin %}
+                <a href="{% url 'inventory:device_create' %}" class="btn btn-success me-2">
+                    ➕ Add Device
+                </a>
+                {% endif %}
+                <a href="{% url 'inventory:export_excel' %}?search={{ search_query }}&brand={{ current_brand }}&device_type={{ current_device_type }}&status={{ current_status }}&location={{ current_location }}&owner={{ current_owner }}" 
+                   class="btn btn-outline-success me-2">
+                    📥 Export Excel
+                </a>
+                <button class="btn btn-outline-light" type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+                    🔽 Filters
+                </button>
+            </div>
+        </div>
+        
+        <!-- Advanced Filters -->
+        <div class="collapse mt-3 {% if current_brand or current_device_type or current_status or current_location or current_owner %}show{% endif %}" id="filterCollapse">
+            <form method="GET" class="row g-3">
+                <input type="hidden" name="search" value="{{ search_query }}">
+                
+                <div class="col-md-2">
+                    <label class="form-label">Brand</label>
+                    <select name="brand" class="form-select form-select-sm">
+                        <option value="">All Brands</option>
+                        {% for brand in brands %}
+                        <option value="{{ brand }}" {% if current_brand == brand %}selected{% endif %}>{{ brand }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="col-md-2">
+                    <label class="form-label">Device Type</label>
+                    <select name="device_type" class="form-select form-select-sm">
+                        <option value="">All Types</option>
+                        {% for type in device_types %}
+                        <option value="{{ type }}" {% if current_device_type == type %}selected{% endif %}>{{ type }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="col-md-2">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-select form-select-sm">
+                        <option value="">All Status</option>
+                        {% for status in statuses %}
+                        <option value="{{ status }}" {% if current_status == status %}selected{% endif %}>{{ status }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="col-md-2">
+                    <label class="form-label">Location</label>
+                    <select name="location" class="form-select form-select-sm">
+                        <option value="">All Locations</option>
+                        {% for location in locations %}
+                        <option value="{{ location }}" {% if current_location == location %}selected{% endif %}>{{ location }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="col-md-2">
+                    <label class="form-label">Owner</label>
+                    <select name="owner" class="form-select form-select-sm">
+                        <option value="">All Owners</option>
+                        {% for owner in owners %}
+                        <option value="{{ owner }}" {% if current_owner == owner %}selected{% endif %}>{{ owner }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary btn-sm me-2">Apply</button>
+                    <a href="{% url 'inventory:inventory_list' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Data Table -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-dark table-striped table-hover mb-0" id="inventoryTable">
+                <thead>
+                    <tr>
+                        {% if is_admin %}
+                        <th width="50">
+                            <input type="checkbox" id="selectAll" class="form-check-input">
+                        </th>
+                        {% endif %}
+                        <th>Hostname</th>
+                        <th>Brand</th>
+                        <th>Type</th>
+                        <th>Model</th>
+                        <th>Serial</th>
+                        <th>IP Address</th>
+                        <th>Customer</th>
+                        <th>Owner</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>License Expiry</th>
+                        <th>Contract Expiry</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for device in devices %}
+                    <tr data-device-id="{{ device.id }}">
+                        {% if is_admin %}
+                        <td>
+                            <input type="checkbox" class="device-checkbox form-check-input" value="{{ device.id }}">
+                        </td>
+                        {% endif %}
+                        <td>
+                            <a href="{% url 'inventory:device_detail' device.id %}" class="text-info text-decoration-none">
+                                {{ device.hostname }}
+                            </a>
+                        </td>
+                        <td>{{ device.brand }}</td>
+                        <td>{{ device.device_type }}</td>
+                        <td>{{ device.model|default:"-" }}</td>
+                        <td>{{ device.serial_number|default:"-" }}</td>
+                        <td>{{ device.ip_address|default:"-" }}</td>
+                        <td>{{ device.customer|default:"-" }}</td>
+                        <td>{{ device.owner }}</td>
+                        <td>{{ device.location|default:"-" }}</td>
+                        <td>
+                            <span class="badge {% if device.status == 'active' %}bg-success{% elif device.status == 'maintenance' %}bg-warning{% elif device.status == 'retired' %}bg-secondary{% else %}bg-info{% endif %}">
+                                {{ device.status }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if device.license_expiry %}
+                                <span class="{% if device.license_expiry.days_remaining <= 30 %}text-warning{% endif %}">
+                                    {{ device.license_expiry|date:"Y-m-d" }}
+                                </span>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if device.contract_expiry %}
+                                <span class="{% if device.contract_expiry.days_remaining <= 30 %}text-warning{% endif %}">
+                                    {{ device.contract_expiry|date:"Y-m-d" }}
+                                </span>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="{% if is_admin %}12{% else %}11{% endif %}" class="text-center text-muted py-4">
+                            No devices found
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Pagination -->
+    {% if total_pages > 1 %}
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <div class="text-secondary">
+            Showing {{ start_idx }}-{{ end_idx }} of {{ total_items }} items
+        </div>
+        
+        <div class="d-flex align-items-center">
+            <select class="form-select form-select-sm me-3" id="itemsPerPage" style="width: auto;">
+                <option value="10" {% if items_per_page == 10 %}selected{% endif %}>10/page</option>
+                <option value="25" {% if items_per_page == 25 %}selected{% endif %}>25/page</option>
+                <option value="50" {% if items_per_page == 50 %}selected{% endif %}>50/page</option>
+                <option value="100" {% if items_per_page == 100 %}selected{% endif %}>100/page</option>
+            </select>
+            
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                        <a class="page-link" href="?page=1&search={{ search_query }}&brand={{ current_brand }}&device_type={{ current_device_type }}&status={{ current_status }}&location={{ current_location }}&owner={{ current_owner }}">&laquo;</a>
+                    </li>
+                    <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                        <a class="page-link" href="?page={{ page|add:'-1' }}&search={{ search_query }}&brand={{ current_brand }}&device_type={{ current_device_type }}&status={{ current_status }}&location={{ current_location }}&owner={{ current_owner }}">&lt;</a>
+                    </li>
+                    
+                    {% for i in page|range:total_pages %}
+                    <li class="page-item {% if page == i %}active{% endif %}">
+                        <a class="page-link" href="?page={{ i }}&search={{ search_query }}&brand={{ current_brand }}&device_type={{ current_device_type }}&status={{ current_status }}&location={{ current_location }}&owner={{ current_owner }}">{{ i }}</a>
+                    </li>
+                    {% endfor %}
+                    
+                    <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                        <a class="page-link" href="?page={{ page|add:'1' }}&search={{ search_query }}&brand={{ current_brand }}&device_type={{ current_device_type }}&status={{ current_status }}&location={{ current_location }}&owner={{ current_owner }}">&gt;</a>
+                    </li>
+                    <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                        <a class="page-link" href="?page={{ total_pages }}&search={{ search_query }}&brand={{ current_brand }}&device_type={{ current_device_type }}&status={{ current_status }}&location={{ current_location }}&owner={{ current_owner }}">&raquo;</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Bulk Action Bar (Floating) -->
+{% if is_admin %}
+<div id="bulkActionBar" class="fixed-bottom bg-dark border-top border-secondary p-3 shadow-lg" style="display: none; transform: translateY(100%); transition: transform 0.3s ease;">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <span class="text-white me-3"><strong id="selectedCount">0</strong> devices selected</span>
+                <select id="bulkStatusChange" class="form-select form-select-sm d-inline-block" style="width: auto;">
+                    <option value="">Change Status To...</option>
+                    <option value="active">Active</option>
+                    <option value="maintenance">Maintenance</option>
+                    <option value="retired">Retired</option>
+                    <option value="decommissioned">Decommissioned</option>
+                </select>
+            </div>
+            <div>
+                <button id="bulkUpdateStatus" class="btn btn-primary btn-sm me-2">Update Status</button>
+                <button id="bulkDelete" class="btn btn-danger btn-sm">Delete Selected</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Column Visibility Modal -->
+<div class="modal fade" id="columnModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title">Column Visibility</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-check">
+                    <input class="form-check-input column-toggle" type="checkbox" checked data-column="1">
+                    <label class="form-check-label">Hostname</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input column-toggle" type="checkbox" checked data-column="2">
+                    <label class="form-check-label">Brand</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input column-toggle" type="checkbox" checked data-column="3">
+                    <label class="form-check-label">Type</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input column-toggle" type="checkbox" checked data-column="4">
+                    <label class="form-check-label">Model</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input column-toggle" type="checkbox" checked data-column="5">
+                    <label class="form-check-label">Serial</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input column-toggle" type="checkbox" checked data-column="6">
+                    <label class="form-check-label">IP Address</label>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Bulk Action functionality
+    const selectAll = document.getElementById('selectAll');
+    const deviceCheckboxes = document.querySelectorAll('.device-checkbox');
+    const bulkActionBar = document.getElementById('bulkActionBar');
+    const selectedCount = document.getElementById('selectedCount');
+    
+    function updateBulkActionBar() {
+        const checked = document.querySelectorAll('.device-checkbox:checked').length;
+        selectedCount.textContent = checked;
+        
+        if (checked > 0) {
+            bulkActionBar.style.display = 'block';
+            setTimeout(() => {
+                bulkActionBar.style.transform = 'translateY(0)';
+            }, 10);
+        } else {
+            bulkActionBar.style.transform = 'translateY(100%)';
+            setTimeout(() => {
+                bulkActionBar.style.display = 'none';
+            }, 300);
+        }
+    }
+    
+    selectAll?.addEventListener('change', function() {
+        deviceCheckboxes.forEach(cb => cb.checked = this.checked);
+        updateBulkActionBar();
+    });
+    
+    deviceCheckboxes.forEach(cb => {
+        cb.addEventListener('change', updateBulkActionBar);
+    });
+    
+    // Bulk Update Status
+    document.getElementById('bulkUpdateStatus')?.addEventListener('click', async function() {
+        const status = document.getElementById('bulkStatusChange').value;
+        if (!status) {
+            alert('Please select a status');
+            return;
+        }
+        
+        const deviceIds = Array.from(document.querySelectorAll('.device-checkbox:checked'))
+            .map(cb => cb.value);
+        
+        if (!deviceIds.length) {
+            alert('No devices selected');
+            return;
+        }
+        
+        if (!confirm(`Change status to '${status}' for ${deviceIds.length} devices?`)) {
+            return;
+        }
+        
+        try {
+            const response = await fetch('{% url "inventory:bulk_action" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify({
+                    action: 'update_status',
+                    device_ids: deviceIds,
+                    status: status
+                })
+            });
+            
+            const result = await response.json();
+            if (result.success) {
+                alert(result.message);
+                window.location.reload();
+            } else {
+                alert('Error: ' + result.message);
+            }
+        } catch (error) {
+            alert('Error performing bulk action');
+        }
+    });
+    
+    // Bulk Delete
+    document.getElementById('bulkDelete')?.addEventListener('click', async function() {
+        const deviceIds = Array.from(document.querySelectorAll('.device-checkbox:checked'))
+            .map(cb => cb.value);
+        
+        if (!deviceIds.length) {
+            alert('No devices selected');
+            return;
+        }
+        
+        if (!confirm(`Are you sure you want to delete ${deviceIds.length} devices? This will soft delete them.`)) {
+            return;
+        }
+        
+        try {
+            const response = await fetch('{% url "inventory:bulk_action" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify({
+                    action: 'delete',
+                    device_ids: deviceIds
+                })
+            });
+            
+            const result = await response.json();
+            if (result.success) {
+                alert(result.message);
+                window.location.reload();
+            } else {
+                alert('Error: ' + result.message);
+            }
+        } catch (error) {
+            alert('Error performing bulk delete');
+        }
+    });
+    
+    // Items per page change
+    document.getElementById('itemsPerPage')?.addEventListener('change', function() {
+        const url = new URL(window.location);
+        url.searchParams.set('per_page', this.value);
+        url.searchParams.set('page', '1');
+        window.location.href = url.toString();
+    });
+</script>
+{% endblock %}

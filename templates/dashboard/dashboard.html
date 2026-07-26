@@ -1,0 +1,191 @@
+{% extends 'base/base.html' %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Pie Chart 1: Device Type Distribution -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0">📊 Device Type Distribution</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="deviceTypeChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pie Chart 2: Brand Distribution -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0">🏢 Brand Distribution</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="brandChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Top 10 License Expiry -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">⚠️ Top 10 License Expiry</h5>
+                <span class="badge bg-warning text-dark">Closest First</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-dark table-striped table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Hostname</th>
+                                <th>License Expiry</th>
+                                <th>Days Left</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for device in license_expiry %}
+                            <tr class="{% if device.days_remaining <= 7 %}table-danger{% elif device.days_remaining <= 30 %}table-warning{% endif %}">
+                                <td>
+                                    <a href="{% url 'inventory:device_detail' device.id %}" class="text-info">
+                                        {{ device.hostname }}
+                                    </a>
+                                </td>
+                                <td>{{ device.license_expiry|date:"Y-m-d" }}</td>
+                                <td>
+                                    <span class="badge {% if device.days_remaining <= 7 %}bg-danger{% elif device.days_remaining <= 30 %}bg-warning{% else %}bg-info{% endif %}">
+                                        {{ device.days_remaining }} days
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center text-muted">No upcoming license expiries</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Top 10 Contract Expiry -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">📄 Top 10 Contract Expiry</h5>
+                <span class="badge bg-warning text-dark">Closest First</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-dark table-striped table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Hostname</th>
+                                <th>Contract Expiry</th>
+                                <th>Days Left</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for device in contract_expiry %}
+                            <tr class="{% if device.days_remaining <= 7 %}table-danger{% elif device.days_remaining <= 30 %}table-warning{% endif %}">
+                                <td>
+                                    <a href="{% url 'inventory:device_detail' device.id %}" class="text-info">
+                                        {{ device.hostname }}
+                                    </a>
+                                </td>
+                                <td>{{ device.contract_expiry|date:"Y-m-d" }}</td>
+                                <td>
+                                    <span class="badge {% if device.days_remaining <= 7 %}bg-danger{% elif device.days_remaining <= 30 %}bg-warning{% else %}bg-info{% endif %}">
+                                        {{ device.days_remaining }} days
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center text-muted">No upcoming contract expiries</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Device Type Chart
+    const deviceTypeCtx = document.getElementById('deviceTypeChart').getContext('2d');
+    new Chart(deviceTypeCtx, {
+        type: 'pie',
+        data: {
+            labels: [{% for item in device_type_data %}'{{ item.device_type|default:"Unknown" }}'{% if not forloop.last %}, {% endif %}{% endfor %}],
+            datasets: [{
+                data: [{% for item in device_type_data %}{{ item.count }}{% if not forloop.last %}, {% endif %}{% endfor %}],
+                backgroundColor: [
+                    '#4a9eff', '#ff6b6b', '#51cf66', '#ffd43b', '#cc5de8',
+                    '#ff922b', '#20c997', '#fa5252', '#1971c2', '#845ef7'
+                ],
+                borderWidth: 2,
+                borderColor: '#2d2d2d'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        color: '#ffffff',
+                        font: { size: 12 }
+                    }
+                }
+            }
+        }
+    });
+    
+    // Brand Chart
+    const brandCtx = document.getElementById('brandChart').getContext('2d');
+    new Chart(brandCtx, {
+        type: 'pie',
+        data: {
+            labels: [{% for item in brand_data %}'{{ item.brand|default:"Unknown" }}'{% if not forloop.last %}, {% endif %}{% endfor %}],
+            datasets: [{
+                data: [{% for item in brand_data %}{{ item.count }}{% if not forloop.last %}, {% endif %}{% endfor %}],
+                backgroundColor: [
+                    '#4a9eff', '#ff6b6b', '#51cf66', '#ffd43b', '#cc5de8',
+                    '#ff922b', '#20c997', '#fa5252', '#1971c2', '#845ef7'
+                ],
+                borderWidth: 2,
+                borderColor: '#2d2d2d'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        color: '#ffffff',
+                        font: { size: 12 }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

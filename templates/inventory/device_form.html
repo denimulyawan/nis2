@@ -1,0 +1,136 @@
+{% extends 'base/base.html' %}
+
+{% block page_title %}{% if device %}Edit Device{% else %}Add Device{% endif %}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h4 class="mb-0">{% if device %}✏️ Edit: {{ device.hostname }}{% else %}➕ Add New Device{% endif %}</h4>
+    </div>
+    <div class="card-body">
+        <form method="POST">
+            {% csrf_token %}
+            
+            <div class="row">
+                <!-- Basic Info -->
+                <div class="col-md-6 mb-3">
+                    <label for="hostname" class="form-label">Hostname <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="hostname" name="hostname" 
+                           value="{{ device.hostname|default:'' }}" required>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label for="brand" class="form-label">Brand <span class="text-danger">*</span></label>
+                    <select class="form-select" id="brand" name="brand" required>
+                        <option value="">Select Brand</option>
+                        {% for brand in brands %}
+                        <option value="{{ brand }}" {% if device.brand == brand %}selected{% endif %}>{{ brand }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label for="device_type" class="form-label">Device Type <span class="text-danger">*</span></label>
+                    <select class="form-select" id="device_type" name="device_type" required>
+                        <option value="">Select Type</option>
+                        {% for type in device_types %}
+                        <option value="{{ type }}" {% if device.device_type == type %}selected{% endif %}>{{ type }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label for="model" class="form-label">Model</label>
+                    <input type="text" class="form-control" id="model" name="model" 
+                           value="{{ device.model|default:'' }}">
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label for="serial_number" class="form-label">Serial Number</label>
+                    <input type="text" class="form-control" id="serial_number" name="serial_number" 
+                           value="{{ device.serial_number|default:'' }}">
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label for="ip_address" class="form-label">IP Address</label>
+                    <input type="text" class="form-control" id="ip_address" name="ip_address" 
+                           value="{{ device.ip_address|default:'' }}" placeholder="e.g., 192.168.1.1">
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label for="customer" class="form-label">Customer</label>
+                    <input type="text" class="form-control" id="customer" name="customer" 
+                           value="{{ device.customer|default:'' }}">
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label for="owner" class="form-label">Owner <span class="text-danger">*</span></label>
+                    <select class="form-select" id="owner" name="owner" required>
+                        {% for owner in owners %}
+                        <option value="{{ owner }}" {% if device.owner == owner %}selected{% endif %}>{{ owner }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label for="location" class="form-label">Location</label>
+                    <select class="form-select" id="location" name="location">
+                        <option value="">Select Location</option>
+                        {% for location in locations %}
+                        <option value="{{ location }}" {% if device.location == location %}selected{% endif %}>{{ location }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
+                    <select class="form-select" id="status" name="status" required>
+                        {% for status in statuses %}
+                        <option value="{{ status }}" {% if device.status == status %}selected{% endif %}>{{ status }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Dates -->
+                <div class="col-md-6 mb-3">
+                    <label for="purchase_date" class="form-label">Purchase Date</label>
+                    <input type="date" class="form-control" id="purchase_date" name="purchase_date" 
+                           value="{{ device.purchase_date|date:'Y-m-d'|default:'' }}">
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label for="warranty_expiry" class="form-label">Warranty Expiry</label>
+                    <input type="date" class="form-control" id="warranty_expiry" name="warranty_expiry" 
+                           value="{{ device.warranty_expiry|date:'Y-m-d'|default:'' }}">
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label for="license_expiry" class="form-label">License Expiry</label>
+                    <input type="date" class="form-control" id="license_expiry" name="license_expiry" 
+                           value="{{ device.license_expiry|date:'Y-m-d'|default:'' }}">
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label for="contract_expiry" class="form-label">Contract Expiry</label>
+                    <input type="date" class="form-control" id="contract_expiry" name="contract_expiry" 
+                           value="{{ device.contract_expiry|date:'Y-m-d'|default:'' }}">
+                </div>
+                
+                <!-- Notes -->
+                <div class="col-12 mb-3">
+                    <label for="notes" class="form-label">Notes</label>
+                    <textarea class="form-control" id="notes" name="notes" rows="3">{{ device.notes|default:'' }}</textarea>
+                </div>
+            </div>
+            
+            <div class="d-flex justify-content-between mt-4">
+                <a href="{% if device %}{% url 'inventory:device_detail' device.id %}{% else %}{% url 'inventory:inventory_list' %}{% endif %}" 
+                   class="btn btn-outline-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">
+                    {% if device %}💾 Update Device{% else %}✨ Create Device{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

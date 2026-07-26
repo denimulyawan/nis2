@@ -1,0 +1,100 @@
+{% extends 'base/base.html' %}
+
+{% block page_title %}System Logs{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h4 class="mb-0">📜 System Audit Log</h4>
+        <form method="GET" class="d-flex">
+            <input type="text" name="search" class="form-control form-control-sm me-2" 
+                   placeholder="Search user, action, model..." 
+                   value="{{ search_query }}" style="width: 250px;">
+            <button type="submit" class="btn btn-primary btn-sm">🔍</button>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-dark table-striped table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Model</th>
+                        <th>Description</th>
+                        <th>Changes</th>
+                        <th>IP Address</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td>{{ log.timestamp|date:"Y-m-d H:i:s" }}</td>
+                        <td>
+                            <span class="text-info">{{ log.user.username }}</span>
+                        </td>
+                        <td>
+                            <span class="badge {% if log.action == 'create' %}bg-success{% elif log.action == 'update' %}bg-info{% elif log.action == 'delete' %}bg-danger{% elif log.action == 'bulk_delete' %}bg-danger{% elif log.action == 'bulk_update' %}bg-warning{% else %}bg-secondary{% endif %}">
+                                {{ log.action }}
+                            </span>
+                        </td>
+                        <td>{{ log.model_name }}</td>
+                        <td>{{ log.description }}</td>
+                        <td>
+                            {% if log.changes %}
+                                <small class="text-muted">
+                                {% for field, change in log.changes.items %}
+                                    <div><strong>{{ field }}:</strong> {{ change.old }} → {{ change.new }}</div>
+                                {% endfor %}
+                                </small>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td><code>{{ log.ip_address|default:"-" }}</code></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">No logs found</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Pagination -->
+    {% if total_pages > 1 %}
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <div class="text-secondary">
+            Page {{ page }} of {{ total_pages }}
+        </div>
+        
+        <nav>
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                    <a class="page-link" href="?page=1&search={{ search_query }}">&laquo;</a>
+                </li>
+                <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                    <a class="page-link" href="?page={{ page|add:'-1' }}&search={{ search_query }}">&lt;</a>
+                </li>
+                
+                {% for i in page|range:total_pages %}
+                <li class="page-item {% if page == i %}active{% endif %}">
+                    <a class="page-link" href="?page={{ i }}&search={{ search_query }}">{{ i }}</a>
+                </li>
+                {% endfor %}
+                
+                <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                    <a class="page-link" href="?page={{ page|add:'1' }}&search={{ search_query }}">&gt;</a>
+                </li>
+                <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                    <a class="page-link" href="?page={{ total_pages }}&search={{ search_query }}">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
